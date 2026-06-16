@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Digitaler Kleiderschrank",
+    "slug": "digitaler-kleiderschrank",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "kleiderschrank",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.alexopoku.digitalerkleiderschrank",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F3EA"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Die App braucht Zugriff auf Fotos, um Kleidungsstücke in den Kleiderschrank aufzunehmen.",
+          "cameraPermission": "Die App braucht Zugriff auf die Kamera, um Kleidungsstücke direkt zu fotografieren."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d84c92c6-253a-4ad4-aad8-9b805a7be28b"
+      }
+    },
+    "owner": "alexcoller"
+  }
+}

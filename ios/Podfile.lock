@@ -50,6 +50,8 @@ PODS:
     - ExpoModulesCore
   - ExpoKeepAwake (56.0.3):
     - ExpoModulesCore
+  - ExpoLocation (56.0.18):
+    - ExpoModulesCore
   - ExpoLogBox (56.0.13):
     - React-Core
   - ExpoModulesCore (56.0.17):
@@ -2748,6 +2750,7 @@ DEPENDENCIES:
   - ExpoImageManipulator (from `../node_modules/expo-image-manipulator/ios`)
   - ExpoImagePicker (from `../node_modules/expo-image-picker/ios`)
   - ExpoKeepAwake (from `../node_modules/expo-keep-awake/ios`)
+  - ExpoLocation (from `../node_modules/expo-location/ios`)
   - "ExpoLogBox (from `../node_modules/@expo/log-box`)"
   - ExpoModulesCore (from `../node_modules/expo/node_modules/expo-modules-core`)
   - ExpoModulesJSI (from `../node_modules/expo-modules-jsi/apple`)
@@ -2864,6 +2867,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-image-picker/ios"
   ExpoKeepAwake:
     :path: "../node_modules/expo-keep-awake/ios"
+  ExpoLocation:
+    :path: "../node_modules/expo-location/ios"
   ExpoLogBox:
     :path: "../node_modules/@expo/log-box"
   ExpoModulesCore:
@@ -3044,6 +3049,7 @@ SPEC CHECKSUMS:
   ExpoImageManipulator: 0bb250aa6f50b805bed42ed986d126d51a48c9c2
   ExpoImagePicker: f4017bcfee2faded0c6a18079c2f37d39bd81a9e
   ExpoKeepAwake: edf05a0a5cdeddbb9fe705b49243ec6aef9cfded
+  ExpoLocation: 82830d17048efa7d17cccbb3279cbbbba35b39d6
   ExpoLogBox: f784d9479130216113272d525f5478e40bd1d2c3
   ExpoModulesCore: b063798c45b05f5233362242a24f04d66d977e85
   ExpoModulesJSI: 7fb2920e9b4340c14b9827cd72a43175b8588ee8

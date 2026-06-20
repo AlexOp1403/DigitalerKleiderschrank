@@ -17,7 +17,7 @@ import { StateView } from "../components/StateView";
 import { getMissingConfig } from "../config";
 import { useWardrobe } from "../hooks/useWardrobe";
 import { generateOutfit } from "../services/outfitAi";
-import { saveFavoriteOutfit } from "../services/wardrobe";
+import { buildRecentlyWornPrompt, fetchRecentlyWornOutfits, saveFavoriteOutfit, saveWornOutfit } from "../services/wardrobe";
 import { colors, spacing } from "../theme";
 import type { GeneratedOutfit } from "../types";
 
@@ -27,6 +27,7 @@ export function OutfitScreen() {
   const [outfit, setOutfit] = useState<GeneratedOutfit | null>(null);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [wearing, setWearing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [messageTone, setMessageTone] = useState<"info" | "success" | "error">("info");
   const missingConfig = getMissingConfig();
@@ -42,7 +43,8 @@ export function OutfitScreen() {
     setMessageTone("info");
     setMessage("KI stellt ein Outfit zusammen...");
     try {
-      const result = await generateOutfit(prompt.trim(), items);
+      const calendarHint = buildRecentlyWornPrompt(await fetchRecentlyWornOutfits());
+      const result = await generateOutfit(`${prompt.trim()}${calendarHint}`, items);
       setOutfit(result);
       setMessageTone("success");
       setMessage("Outfit erstellt.");
@@ -68,6 +70,23 @@ export function OutfitScreen() {
       setMessage(err instanceof Error ? err.message : "Favorit konnte nicht gespeichert werden.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function onWear() {
+    if (!outfit) return;
+    setWearing(true);
+    setMessageTone("info");
+    setMessage("Outfit wird im Kalender gespeichert...");
+    try {
+      await saveWornOutfit(outfit);
+      setMessageTone("success");
+      setMessage("Outfit wurde für heute eingetragen.");
+    } catch (err) {
+      setMessageTone("error");
+      setMessage(err instanceof Error ? err.message : "Outfit konnte nicht eingetragen werden.");
+    } finally {
+      setWearing(false);
     }
   }
 
@@ -102,16 +121,18 @@ export function OutfitScreen() {
           <Pressable
             style={({ pressed }) => [styles.button, generating ? styles.disabled : null, pressed ? styles.pressed : null]}
             onPress={onGenerate}
-            disabled={generating || saving}
+            disabled={generating || saving || wearing}
           >
             {generating ? <ActivityIndicator color={colors.surface} size="small" /> : null}
             <Text style={styles.buttonText}>{generating ? "Denkt nach..." : "Outfit erstellen"}</Text>
           </Pressable>
         </View>
 
-        <FeedbackBanner message={message} loading={generating || saving} tone={messageTone} />
+        <FeedbackBanner message={message} loading={generating || saving || wearing} tone={messageTone} />
 
-        {outfit ? <OutfitResult outfit={outfit} wardrobe={items} onSave={onSave} saving={saving} /> : null}
+        {outfit ? (
+          <OutfitResult outfit={outfit} wardrobe={items} onSave={onSave} saving={saving} onWear={onWear} wearing={wearing} />
+        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );

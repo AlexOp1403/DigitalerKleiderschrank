@@ -7,7 +7,7 @@ import { OutfitResult } from "../components/OutfitResult";
 import { StateView } from "../components/StateView";
 import { getMissingConfig } from "../config";
 import { useWardrobe } from "../hooks/useWardrobe";
-import { fetchFavoriteOutfits } from "../services/wardrobe";
+import { fetchFavoriteOutfits, saveWornOutfit } from "../services/wardrobe";
 import { colors, spacing } from "../theme";
 import type { Outfit } from "../types";
 
@@ -17,6 +17,7 @@ export function FavoritesScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [wearingId, setWearingId] = useState<string | null>(null);
   const missingConfig = getMissingConfig().filter((key) => key.includes("SUPABASE"));
 
   const load = useCallback(async () => {
@@ -38,6 +39,19 @@ export function FavoritesScreen() {
     }, [load])
   );
 
+  async function onWear(outfit: Outfit) {
+    setWearingId(outfit.id);
+    setFeedback("Outfit wird im Kalender gespeichert...");
+    try {
+      await saveWornOutfit(outfit);
+      setFeedback("Outfit wurde für heute eingetragen.");
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Outfit konnte nicht eingetragen werden.");
+    } finally {
+      setWearingId(null);
+    }
+  }
+
   if (missingConfig.length > 0) {
     return <StateView title="Supabase fehlt" message={`Setze ${missingConfig.join(", ")} in .env.`} />;
   }
@@ -57,8 +71,10 @@ export function FavoritesScreen() {
       data={outfits}
       keyExtractor={(item) => item.id}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
-      ListHeaderComponent={<FeedbackBanner message={feedback} loading={loading && outfits.length > 0} tone="info" />}
-      renderItem={({ item }) => <OutfitResult outfit={item} wardrobe={items} />}
+      ListHeaderComponent={<FeedbackBanner message={feedback} loading={(loading && outfits.length > 0) || Boolean(wearingId)} tone="info" />}
+      renderItem={({ item }) => (
+        <OutfitResult outfit={item} wardrobe={items} onWear={() => void onWear(item)} wearing={wearingId === item.id} />
+      )}
       ListEmptyComponent={
         <StateView
           title="Noch keine Favoriten"

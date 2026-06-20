@@ -13,7 +13,9 @@
       "bundleIdentifier": "com.alexopoku.digitalerkleiderschrank",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Die App nutzt deinen Standort nur, um wetterbasierte Outfit-Empfehlungen für heute zu erstellen.",
+        "NSMotionUsageDescription": "Die App benötigt diese Berechtigung nicht aktiv. Einige verwendete Systembibliotheken referenzieren Bewegungsdaten-APIs, deshalb verlangt iOS diesen Hinweis."
       }
     },
     "android": {
@@ -33,6 +35,12 @@
         {
           "photosPermission": "Die App braucht Zugriff auf Fotos, um Kleidungsstücke in den Kleiderschrank aufzunehmen.",
           "cameraPermission": "Die App braucht Zugriff auf die Kamera, um Kleidungsstücke direkt zu fotografieren."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Die App nutzt deinen Standort nur, um wetterbasierte Outfit-Empfehlungen für heute zu erstellen."
         }
       ]
     ],

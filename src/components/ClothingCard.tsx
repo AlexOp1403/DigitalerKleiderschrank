@@ -7,9 +7,12 @@ type Props = {
   item: ClothingItem;
   selected?: boolean;
   onPress?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  deleting?: boolean;
 };
 
-export function ClothingCard({ item, selected, onPress }: Props) {
+export function ClothingCard({ item, selected, onPress, onEdit, onDelete, deleting }: Props) {
   const content = (
     <>
       {item.image_url ? (
@@ -26,7 +29,33 @@ export function ClothingCard({ item, selected, onPress }: Props) {
         <Text style={styles.meta} numberOfLines={2}>
           {item.category} · {item.color} · {item.season}
         </Text>
-        <Text style={styles.status}>{selected ? "Angezogen" : formatAvailability(item.availability)}</Text>
+        <Text style={styles.status}>{selected ? "Angezogen" : item.occasion}</Text>
+        {onEdit || onDelete ? (
+          <View style={styles.actions}>
+            {onEdit ? (
+              <Pressable
+                onPress={onEdit}
+                style={({ pressed }) => [styles.actionButton, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.actionText}>Bearbeiten</Text>
+              </Pressable>
+            ) : null}
+            {onDelete ? (
+              <Pressable
+                onPress={onDelete}
+                disabled={deleting}
+                style={({ pressed }) => [
+                  styles.actionButton,
+                  styles.deleteButton,
+                  deleting ? styles.disabled : null,
+                  pressed ? styles.pressed : null
+                ]}
+              >
+                <Text style={[styles.actionText, styles.deleteText]}>{deleting ? "Löscht..." : "Löschen"}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </>
   );
@@ -47,19 +76,6 @@ export function ClothingCard({ item, selected, onPress }: Props) {
       {content}
     </View>
   );
-}
-
-export function formatAvailability(value: ClothingItem["availability"]) {
-  switch (value) {
-    case "verfuegbar":
-      return "Verfügbar";
-    case "waesche":
-      return "In der Wäsche";
-    case "eingelagert":
-      return "Eingelagert";
-    case "nicht_verfuegbar":
-      return "Nicht verfügbar";
-  }
 }
 
 const styles = StyleSheet.create({
@@ -120,5 +136,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     marginTop: spacing.xs
+  },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+    marginTop: spacing.sm
+  },
+  actionButton: {
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs
+  },
+  deleteButton: {
+    borderColor: colors.danger
+  },
+  disabled: {
+    opacity: 0.55
+  },
+  actionText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "900"
+  },
+  deleteText: {
+    color: colors.danger
   }
 });

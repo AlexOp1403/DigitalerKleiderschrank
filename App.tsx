@@ -6,18 +6,24 @@ import { NavigationContainer } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 
 import { AddItemScreen } from "./src/screens/AddItemScreen";
+import { CalendarScreen } from "./src/screens/CalendarScreen";
 import { FavoritesScreen } from "./src/screens/FavoritesScreen";
+import { HomeScreen } from "./src/screens/HomeScreen";
 import { OutfitScreen } from "./src/screens/OutfitScreen";
+import { PackingScreen } from "./src/screens/PackingScreen";
 import { SuggestionsScreen } from "./src/screens/SuggestionsScreen";
 import { WardrobeScreen } from "./src/screens/WardrobeScreen";
 import { colors } from "./src/theme";
 
 export type RootTabParamList = {
+  Home: undefined;
   Wardrobe: undefined;
   AddItem: undefined;
   Outfit: undefined;
   Suggestions: undefined;
   Favorites: undefined;
+  Calendar: undefined;
+  Packing: undefined;
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -55,6 +61,11 @@ export default function App() {
         })}
       >
         <Tab.Screen
+          name="Home"
+          component={HomeScreen}
+          options={{ title: "Heute", tabBarLabel: "Heute" }}
+        />
+        <Tab.Screen
           name="Wardrobe"
           component={WardrobeScreen}
           options={{ title: "Schrank", tabBarLabel: "Schrank" }}
@@ -79,6 +90,24 @@ export default function App() {
           component={FavoritesScreen}
           options={{ title: "Favoriten", tabBarLabel: "Favoriten" }}
         />
+        <Tab.Screen
+          name="Calendar"
+          component={CalendarScreen}
+          options={{
+            title: "Outfit-Kalender",
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: "none" }
+          }}
+        />
+        <Tab.Screen
+          name="Packing"
+          component={PackingScreen}
+          options={{
+            title: "Reise-Packliste",
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: "none" }
+          }}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );
@@ -86,6 +115,8 @@ export default function App() {
 
 function getIconName(routeName: keyof RootTabParamList) {
   switch (routeName) {
+    case "Home":
+      return "home-outline";
     case "Wardrobe":
       return "shirt-outline";
     case "AddItem":
@@ -96,5 +127,9 @@ function getIconName(routeName: keyof RootTabParamList) {
       return "albums-outline";
     case "Favorites":
       return "heart-outline";
+    case "Calendar":
+      return "calendar-outline";
+    case "Packing":
+      return "airplane-outline";
   }
 }

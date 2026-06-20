@@ -7,15 +7,19 @@ Eine persönliche Expo-App für einen digitalen Kleiderschrank. Die App hilft, w
 Der erste Stand ist eine mobile Expo-App mit TypeScript, Supabase und direkter OpenAI-Anbindung.
 
 - **Schrank:** Kleidungsstücke anzeigen und nach Kategorie filtern.
-- **Teil erfassen:** Foto direkt mit der Kamera aufnehmen oder aus der Galerie wählen; Name, Kategorie, Farbe, Saison, Anlass, Notizen und Status speichern.
+- **Teil erfassen:** Foto direkt mit der Kamera aufnehmen oder aus der Galerie wählen; Name, Kategorie, Farbe, Saison, Anlass und Notizen speichern.
 - **Foto-Upload:** Kleidungsfotos werden in Supabase Storage gespeichert.
 - **Hintergrundentfernung:** Kleidungsfotos können per OpenAI Images API als transparentes PNG freigestellt werden.
 - **Automatische Erkennung:** Nach Fotoauswahl, Kameraaufnahme oder Freistellung kann OpenAI Name, Kategorie, Farbe, Saison, Anlass und Notizen vorschlagen.
-- **KI Outfit:** Freitext wie `Sommerlich, bequem, für ein Café-Date` eingeben und ein Outfit aus verfügbaren Teilen erhalten.
+- **KI Outfit:** Freitext wie `Sommerlich, bequem, für ein Café-Date` eingeben und ein Outfit aus gespeicherten Teilen erhalten.
 - **Vorschläge:** Presets für Sommer Outfit, Date Night, Büro, Regen und Gemütlich.
 - **Favoriten:** Gute KI-Outfits speichern und später wiederfinden.
 - **Outfit-Ansicht:** Ausgewählte oder KI-generierte Outfits werden als bildbasierte Outfit-Leinwand angezeigt.
-- **Waschstatus:** Verfügbar, Wäsche, eingelagert oder nicht verfügbar.
+- **Startseite:** Wetterkarte, Schrank-Hinweise, Quick Actions und ein automatisch generiertes Outfit des Tages.
+- **Wetter-Outfit:** Die App nutzt den iPhone-Standort nur für Open-Meteo, berücksichtigt Temperatur, Regen, Wind und Abendabkühlung und cached den Tagesvorschlag lokal.
+- **Outfit-Kalender:** Outfits können als `getragen` gespeichert werden. Die KI berücksichtigt kürzlich getragene Teile, damit Looks nicht zu oft wiederholt werden.
+- **Reise-Packliste:** Aus einem Wunsch wie `5 Tage Italien im Sommer` erstellt die KI eine Packliste mit vorhandenen Teilen und fehlenden Ergänzungen.
+- **Schrank-Verwaltung:** Kleidungsstücke im Schrank bearbeiten oder entfernen.
 - **Personen-Vorbereitung:** Kleidungsstücke, Outfits und Fotos werden bereits einer `owner_id` zugeordnet, damit später Login ergänzt werden kann.
 - **Feedback:** Jede wichtige Aktion zeigt direkt gedrückte Zustände, Ladeanzeigen oder kurze Statusmeldungen.
 - **Fehler- und Leerzustände:** Hinweise bei fehlender Konfiguration, leerem Schrank, zu wenigen Teilen oder API-Problemen.
@@ -25,10 +29,7 @@ Der erste Stand ist eine mobile Expo-App mit TypeScript, Supabase und direkter O
 - Material, Marke, Größe, Passform und Pflegehinweise als eigene Felder.
 - Erweiterte KI-Outfits nach Stimmung, Stil, Komfort und Dresscode.
 - Mehr Vorschläge wie Urlaub, Party, Hochzeit, Sport oder Zuhause.
-- Wetterbezogene Empfehlungen nach Temperatur, Regen und Abendabkühlung.
 - Persönliche Outfit-Sammlungen neben einfachen Favoriten.
-- Outfit-Kalender, damit Looks nicht zu oft wiederholt werden.
-- Reise-Packliste, z.B. `5 Tage Italien im Sommer`.
 - Capsule-Wardrobe-Analyse: welche Teile oft oder selten kombinierbar sind.
 - Fehlende-Teile-Erkennung, z.B. passende Schuhe oder neutrale Basics.
 - Stil-Lernen über Likes, Dislikes und Feedback.
@@ -44,7 +45,7 @@ Der erste Stand ist eine mobile Expo-App mit TypeScript, Supabase und direkter O
    npm install
    ```
 
-2. Supabase-Projekt erstellen und `supabase/schema.sql` im SQL Editor ausführen.
+2. Supabase-Projekt erstellen und `supabase/schema.sql` im SQL Editor ausführen. Bei bestehenden Projekten das Schema erneut ausführen, damit `outfit_calendar` und `travel_packing_lists` angelegt werden.
 
 3. `.env.example` nach `.env` kopieren und Werte setzen:
 
@@ -140,9 +141,13 @@ Das Schema erlaubt im MVP anonymes Lesen und Schreiben für genau einen vorberei
 
 Für spätere Logins ist die Infrastruktur vorbereitet: `wardrobe_owners.auth_user_id` kann auf `auth.users.id` zeigen. Dann werden die anonymen MVP-Policies entfernt und durch `authenticated` Policies ersetzt, die nur Datensätze erlauben, deren `wardrobe_owners.auth_user_id = auth.uid()` ist. Beispiel-Policies stehen am Ende von `supabase/schema.sql`.
 
+## Wetter-Startseite
+
+Die Startseite nutzt `expo-location` für die aktuelle Position und lädt Wetterdaten über Open-Meteo ohne API-Key. Standortdaten werden nicht gespeichert. Das Outfit des Tages wird pro Datum und `EXPO_PUBLIC_WARDROBE_OWNER_ID` in `AsyncStorage` gecacht. `Neue Idee` ignoriert den Cache und bittet die KI um eine andere Kombination; `Wetterneutral erstellen` funktioniert, wenn Standort oder Wetter fehlschlagen.
+
 ## OpenAI
 
-Die App sendet der KI nur eine kompakte Liste verfügbarer Kleidungsstücke und den Wunsch der Nutzerin. Die Antwort muss strukturiertes JSON enthalten:
+Die App sendet der KI nur eine kompakte Liste gespeicherter Kleidungsstücke und den Wunsch der Nutzerin. Die Antwort muss strukturiertes JSON enthalten:
 
 - `title`
 - `item_ids`
@@ -159,6 +164,5 @@ Für die Hintergrundentfernung nutzt die App die OpenAI Images API mit `EXPO_PUB
 
 - Supabase Auth und privater Nutzerbereich.
 - Automatische Bildanalyse für Material, Marke, Größe und Pflegehinweise.
-- Wetter-API für aktuelle Outfit-Vorschläge.
 - Outfit-Kalender und Wiederholungslogik.
 - Backend-Proxy für OpenAI, damit API-Keys nicht in der mobilen App liegen.

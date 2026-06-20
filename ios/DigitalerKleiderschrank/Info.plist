@@ -51,6 +51,10 @@
     <string>Die App braucht Zugriff auf die Kamera, um Kleidungsstücke direkt zu fotografieren.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Allow $(PRODUCT_NAME) to access your microphone</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Die App nutzt deinen Standort nur, um wetterbasierte Outfit-Empfehlungen für heute zu erstellen.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>Die App benötigt diese Berechtigung nicht aktiv. Einige verwendete Systembibliotheken referenzieren Bewegungsdaten-APIs, deshalb verlangt iOS diesen Hinweis.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Die App braucht Zugriff auf Fotos, um Kleidungsstücke in den Kleiderschrank aufzunehmen.</string>
     <key>UILaunchStoryboardName</key>

@@ -7,7 +7,7 @@ import { StateView } from "../components/StateView";
 import { getMissingConfig } from "../config";
 import { useWardrobe } from "../hooks/useWardrobe";
 import { generateOutfit } from "../services/outfitAi";
-import { saveFavoriteOutfit } from "../services/wardrobe";
+import { buildRecentlyWornPrompt, fetchRecentlyWornOutfits, saveFavoriteOutfit, saveWornOutfit } from "../services/wardrobe";
 import { colors, spacing } from "../theme";
 import type { GeneratedOutfit } from "../types";
 
@@ -41,6 +41,7 @@ export function SuggestionsScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [messageTone, setMessageTone] = useState<"info" | "success" | "error">("info");
   const [saving, setSaving] = useState(false);
+  const [wearing, setWearing] = useState(false);
   const missingConfig = getMissingConfig();
 
   async function generateFromPreset(prompt: string) {
@@ -48,7 +49,8 @@ export function SuggestionsScreen() {
     setMessageTone("info");
     setMessage("KI erstellt einen Vorschlag...");
     try {
-      const result = await generateOutfit(prompt, items);
+      const calendarHint = buildRecentlyWornPrompt(await fetchRecentlyWornOutfits());
+      const result = await generateOutfit(`${prompt}${calendarHint}`, items);
       setOutfit(result);
       setMessageTone("success");
       setMessage("Vorschlag erstellt.");
@@ -77,6 +79,23 @@ export function SuggestionsScreen() {
     }
   }
 
+  async function onWear() {
+    if (!outfit) return;
+    setWearing(true);
+    setMessageTone("info");
+    setMessage("Outfit wird im Kalender gespeichert...");
+    try {
+      await saveWornOutfit(outfit);
+      setMessageTone("success");
+      setMessage("Outfit wurde für heute eingetragen.");
+    } catch (err) {
+      setMessageTone("error");
+      setMessage(err instanceof Error ? err.message : "Outfit konnte nicht eingetragen werden.");
+    } finally {
+      setWearing(false);
+    }
+  }
+
   if (missingConfig.length > 0) {
     return <StateView title="Konfiguration fehlt" message={`Setze ${missingConfig.join(", ")} in .env.`} />;
   }
@@ -101,7 +120,7 @@ export function SuggestionsScreen() {
               pressed ? styles.pressed : null
             ]}
             onPress={() => void generateFromPreset(preset.prompt)}
-            disabled={Boolean(activePrompt)}
+            disabled={Boolean(activePrompt) || wearing}
           >
             <View style={styles.presetHeader}>
               <Text style={styles.presetTitle}>{preset.title}</Text>
@@ -114,9 +133,11 @@ export function SuggestionsScreen() {
         ))}
       </View>
 
-      <FeedbackBanner message={message} loading={Boolean(activePrompt) || saving} tone={messageTone} />
+      <FeedbackBanner message={message} loading={Boolean(activePrompt) || saving || wearing} tone={messageTone} />
 
-      {outfit ? <OutfitResult outfit={outfit} wardrobe={items} onSave={onSave} saving={saving} /> : null}
+      {outfit ? (
+        <OutfitResult outfit={outfit} wardrobe={items} onSave={onSave} saving={saving} onWear={onWear} wearing={wearing} />
+      ) : null}
     </ScrollView>
   );
 }

@@ -49,7 +49,7 @@ export function OutfitCanvas({ items, title = "Outfit-Leinwand", onRemoveItem }:
       <View style={styles.canvas}>
         {visibleItems.length > 0 ? (
           visibleItems.map((item, index) => {
-            const layout = categoryLayout[item.category] ?? fallbackLayout[index % fallbackLayout.length] ?? defaultLayout;
+            const layout = getItemLayout(item, index, visibleItems);
             return <CanvasItem key={item.id} item={item} layout={layout} onRemoveItem={onRemoveItem} />;
           })
         ) : (
@@ -65,6 +65,26 @@ export function OutfitCanvas({ items, title = "Outfit-Leinwand", onRemoveItem }:
       ) : null}
     </View>
   );
+}
+
+function getItemLayout(item: ClothingItem, index: number, visibleItems: ClothingItem[]) {
+  const categoryItems = visibleItems.filter((entry) => entry.category === item.category);
+  const categoryIndex = categoryItems.findIndex((entry) => entry.id === item.id);
+  const baseLayout = categoryLayout[item.category] ?? fallbackLayout[index % fallbackLayout.length] ?? defaultLayout;
+
+  if (categoryItems.length <= 1) return baseLayout;
+
+  const columns = getColumns(categoryItems.length);
+  return {
+    ...baseLayout,
+    left: columns[categoryIndex] ?? baseLayout.left,
+    size: item.category === "Unterteil" || item.category === "Kleid" ? "medium" : baseLayout.size
+  } satisfies CanvasLayout;
+}
+
+function getColumns(count: number): DimensionValue[] {
+  if (count === 2) return ["16%", "55%"];
+  return ["4%", "35%", "66%"];
 }
 
 type CanvasItemProps = {

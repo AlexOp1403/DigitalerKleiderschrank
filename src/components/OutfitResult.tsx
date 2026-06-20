@@ -10,9 +10,11 @@ type Props = {
   wardrobe: ClothingItem[];
   onSave?: () => void;
   saving?: boolean;
+  onWear?: () => void;
+  wearing?: boolean;
 };
 
-export function OutfitResult({ outfit, wardrobe, onSave, saving }: Props) {
+export function OutfitResult({ outfit, wardrobe, onSave, saving, onWear, wearing }: Props) {
   const items = outfit.item_ids
     .map((id) => wardrobe.find((item) => item.id === id))
     .filter((item): item is ClothingItem => Boolean(item));
@@ -26,15 +28,29 @@ export function OutfitResult({ outfit, wardrobe, onSave, saving }: Props) {
             {outfit.occasion} · {outfit.season} · {Math.round(outfit.confidence * 100)}%
           </Text>
         </View>
-        {onSave ? (
-          <Pressable
-            style={({ pressed }) => [styles.saveButton, saving ? styles.disabled : null, pressed ? styles.pressed : null]}
-            onPress={onSave}
-            disabled={saving}
-          >
-            {saving ? <ActivityIndicator color={colors.surface} size="small" /> : null}
-            <Text style={styles.saveText}>{saving ? "Speichert" : "Merken"}</Text>
-          </Pressable>
+        {onSave || onWear ? (
+          <View style={styles.actions}>
+            {onSave ? (
+              <Pressable
+                style={({ pressed }) => [styles.saveButton, saving ? styles.disabled : null, pressed ? styles.pressed : null]}
+                onPress={onSave}
+                disabled={saving || wearing}
+              >
+                {saving ? <ActivityIndicator color={colors.surface} size="small" /> : null}
+                <Text style={styles.saveText}>{saving ? "Speichert" : "Merken"}</Text>
+              </Pressable>
+            ) : null}
+            {onWear ? (
+              <Pressable
+                style={({ pressed }) => [styles.wearButton, wearing ? styles.disabled : null, pressed ? styles.pressed : null]}
+                onPress={onWear}
+                disabled={wearing || saving}
+              >
+                {wearing ? <ActivityIndicator color={colors.primaryDark} size="small" /> : null}
+                <Text style={styles.wearText}>{wearing ? "Speichert" : "Tragen"}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
       </View>
       <OutfitCanvas items={items} title="Outfit-Ansicht" />
@@ -84,10 +100,24 @@ const styles = StyleSheet.create({
   items: {
     gap: spacing.sm
   },
+  actions: {
+    gap: spacing.xs
+  },
   saveButton: {
     alignItems: "center",
     backgroundColor: colors.accent,
     borderRadius: 8,
+    flexDirection: "row",
+    gap: spacing.xs,
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: spacing.md
+  },
+  wearButton: {
+    alignItems: "center",
+    borderColor: colors.primary,
+    borderRadius: 8,
+    borderWidth: 1,
     flexDirection: "row",
     gap: spacing.xs,
     minHeight: 38,
@@ -103,6 +133,11 @@ const styles = StyleSheet.create({
   },
   saveText: {
     color: colors.surface,
+    fontSize: 14,
+    fontWeight: "800"
+  },
+  wearText: {
+    color: colors.primaryDark,
     fontSize: 14,
     fontWeight: "800"
   }

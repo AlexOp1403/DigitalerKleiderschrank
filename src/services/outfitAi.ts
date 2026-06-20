@@ -1,5 +1,5 @@
 import { config } from "../config";
-import type { ClothingItem, GeneratedOutfit } from "../types";
+import type { ClothingItem, GeneratedOutfit, GeneratedPackingList } from "../types";
 
 type OpenAiStructuredOutput = {
   title: string;
@@ -24,13 +24,23 @@ type ImageEditResponse = {
   output?: Array<{ b64_json?: string; result?: string; content?: Array<{ b64_json?: string }> }>;
 };
 
+type OpenAiPackingOutput = {
+  title: string;
+  destination: string;
+  days: number;
+  season: string;
+  item_ids: string[];
+  missing_items: string[];
+  notes: string;
+};
+
 export async function generateOutfit(prompt: string, wardrobe: ClothingItem[]) {
   const availableItems = wardrobe.filter(
-    (item) => item.availability === "verfuegbar" && item.category !== "Accessoire" && item.category !== "Sonstiges"
+    (item) => item.category !== "Accessoire" && item.category !== "Sonstiges"
   );
 
   if (availableItems.length < 3) {
-    throw new Error("Füge mindestens drei verfügbare Kleidungsstücke hinzu, damit die KI sinnvoll kombinieren kann.");
+    throw new Error("Füge mindestens drei kombinierbare Kleidungsstücke hinzu, damit die KI sinnvoll kombinieren kann.");
   }
 
   if (!config.openAiApiKey) {
@@ -201,6 +211,116 @@ export async function analyzeClothingImage(imageBase64: string, mimeType = "imag
   return JSON.parse(extractOutputText(payload)) as ClothingImageAnalysis;
 }
 
+export async function generateTravelPackingList(tripPrompt: string, wardrobe: ClothingItem[]) {
+  const availableItems = wardrobe;
+
+  if (availableItems.length < 3) {
+    throw new Error("Füge mindestens drei Kleidungsstücke hinzu, damit die KI eine Packliste erstellen kann.");
+  }
+
+  if (!config.openAiApiKey) {
+    throw new Error("OpenAI API-Key fehlt. Setze EXPO_PUBLIC_OPENAI_API_KEY in deiner .env Datei.");
+  }
+
+  const compactWardrobe = availableItems.map((item) => ({
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    color: item.color,
+    season: item.season,
+    occasion: item.occasion,
+    notes: item.notes
+  }));
+
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.openAiApiKey}`
+    },
+    body: JSON.stringify({
+      model: config.openAiModel,
+      input: [
+        {
+          role: "system",
+          content:
+            "Du bist eine persönliche Styling-Assistentin für Reise-Packlisten. Nutze bevorzugt vorhandene Kleidungsstücke aus dem Kleiderschrank. Antworte nur als valides JSON ohne Markdown."
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            aufgabe:
+              "Erstelle eine kompakte Packliste für die Reise. Wähle passende item_ids aus dem Kleiderschrank und liste fehlende Teile separat als missing_items. Erfinde keine item_ids.",
+            reise: tripPrompt,
+            kleiderschrank: compactWardrobe,
+            schema: {
+              title: "string",
+              destination: "string",
+              days: "number",
+              season: "string",
+              item_ids: ["string"],
+              missing_items: ["string"],
+              notes: "string"
+            }
+          })
+        }
+      ],
+      text: {
+        format: {
+          type: "json_schema",
+          name: "travel_packing_list",
+          strict: true,
+          schema: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              title: { type: "string" },
+              destination: { type: "string" },
+              days: { type: "number" },
+              season: { type: "string" },
+              item_ids: {
+                type: "array",
+                minItems: 1,
+                items: { type: "string" }
+              },
+              missing_items: {
+                type: "array",
+                items: { type: "string" }
+              },
+              notes: { type: "string" }
+            },
+            required: ["title", "destination", "days", "season", "item_ids", "missing_items", "notes"]
+          }
+        }
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`OpenAI konnte keine Packliste erstellen (${response.status}). ${body.slice(0, 180)}`);
+  }
+
+  const parsed = JSON.parse(extractOutputText(await response.json())) as OpenAiPackingOutput;
+  const validItemIds = new Set(availableItems.map((item) => item.id));
+  const itemIds = parsed.item_ids.filter((id) => validItemIds.has(id));
+
+  if (itemIds.length === 0) {
+    throw new Error("Die KI hat keine vorhandenen Kleidungsstücke für die Packliste ausgewählt.");
+  }
+
+  return {
+    title: parsed.title,
+    trip_prompt: tripPrompt,
+    destination: parsed.destination,
+    days: Math.max(1, Math.round(parsed.days || 1)),
+    season: parsed.season,
+    item_ids: itemIds,
+    missing_items: parsed.missing_items,
+    notes: parsed.notes
+  } satisfies GeneratedPackingList;
+}
+
 export async function removeClothingBackground(imageUri: string, mimeType = "image/jpeg") {
   if (!config.openAiApiKey) {
     throw new Error("OpenAI API-Key fehlt. Setze EXPO_PUBLIC_OPENAI_API_KEY in deiner .env Datei.");
@@ -210,11 +330,11 @@ export async function removeClothingBackground(imageUri: string, mimeType = "ima
   formData.append("model", config.openAiImageModel);
   formData.append(
     "prompt",
-    "Entferne den Hintergrund vollständig. Behalte nur das Kleidungsstück realistisch, sauber freigestellt und ohne Schattenreste. Keine neuen Gegenstände hinzufügen."
+    "Entferne ausschließlich den Hintergrund und erzeuge ein transparentes PNG. Das Kleidungsstück selbst muss unverändert bleiben: gleiche Farbe, gleiche Helligkeit, gleiche Falten, Nähte, Stoffstruktur, Lochmuster, Schatten im Stoff und Kanten. Nicht glätten, nicht bügeln, nicht retuschieren, nicht neu designen, nicht heller machen und keine Details entfernen. Keine neuen Gegenstände hinzufügen."
   );
   formData.append("background", "transparent");
   formData.append("output_format", "png");
-  formData.append("quality", "low");
+  formData.append("quality", "medium");
   formData.append("size", "1024x1024");
   formData.append("image", {
     uri: imageUri,

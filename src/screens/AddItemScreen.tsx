@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -21,7 +22,7 @@ import { getMissingConfig } from "../config";
 import { analyzeClothingImage, removeClothingBackground } from "../services/outfitAi";
 import { createClothingItem, uploadClothingPhoto, uploadClothingPhotoBase64 } from "../services/wardrobe";
 import { colors, spacing } from "../theme";
-import { availabilityOptions, outfitCategories, type Availability, type ClothingCategory } from "../types";
+import { outfitCategories, type ClothingCategory } from "../types";
 
 export function AddItemScreen() {
   const [name, setName] = useState("");
@@ -30,7 +31,6 @@ export function AddItemScreen() {
   const [season, setSeason] = useState("");
   const [occasion, setOccasion] = useState("");
   const [notes, setNotes] = useState("");
-  const [availability, setAvailability] = useState<Availability>("verfuegbar");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [imageMimeType, setImageMimeType] = useState("image/jpeg");
@@ -40,6 +40,7 @@ export function AddItemScreen() {
   const [rotatingPhoto, setRotatingPhoto] = useState(false);
   const [pickingImage, setPickingImage] = useState(false);
   const [takingPhoto, setTakingPhoto] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [messageTone, setMessageTone] = useState<"info" | "success" | "error">("info");
   const missingConfig = getMissingConfig().filter((key) => key.includes("SUPABASE"));
@@ -283,7 +284,6 @@ export function AddItemScreen() {
         season: season.trim(),
         occasion: occasion.trim(),
         notes: notes.trim() || null,
-        availability,
         image_url: imageUrl
       });
       setName("");
@@ -291,7 +291,6 @@ export function AddItemScreen() {
       setSeason("");
       setOccasion("");
       setNotes("");
-      setAvailability("verfuegbar");
       setImageUri(null);
       setImageBase64(null);
       setImageMimeType("image/jpeg");
@@ -332,7 +331,13 @@ export function AddItemScreen() {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <Pressable
           style={({ pressed }) => [styles.photoButton, pressed ? styles.pressed : null]}
-          onPress={takePhoto}
+          onPress={() => {
+            if (imageUri) {
+              setPreviewOpen(true);
+              return;
+            }
+            takePhoto();
+          }}
           disabled={busy}
         >
           {imageUri ? (
@@ -346,6 +351,26 @@ export function AddItemScreen() {
             <Text style={styles.photoText}>Foto aufnehmen</Text>
           )}
         </Pressable>
+
+        <Modal visible={previewOpen} transparent animationType="fade" onRequestClose={() => setPreviewOpen(false)}>
+          <View style={styles.previewOverlay}>
+            <View style={styles.previewPanel}>
+              <View style={styles.previewHeader}>
+                <Text style={styles.previewTitle}>Bildvorschau</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setPreviewOpen(false)}
+                  style={({ pressed }) => [styles.previewCloseButton, pressed ? styles.pressed : null]}
+                >
+                  <Text style={styles.previewCloseText}>Schließen</Text>
+                </Pressable>
+              </View>
+              {imageUri ? (
+                <Image source={{ uri: imageUri }} style={styles.previewImage} resizeMode="contain" />
+              ) : null}
+            </View>
+          </View>
+        </Modal>
 
         <View style={styles.photoActions}>
           <Pressable
@@ -444,22 +469,6 @@ export function AddItemScreen() {
           ))}
         </View>
 
-        <Text style={styles.label}>Status</Text>
-        <View style={styles.wrap}>
-          {availabilityOptions.map((entry) => (
-            <Chip
-              key={entry}
-              label={formatStatus(entry)}
-              active={availability === entry}
-              onPress={() => {
-                setAvailability(entry);
-                setMessageTone("info");
-                setMessage(`Status auf ${formatStatus(entry)} gesetzt.`);
-              }}
-            />
-          ))}
-        </View>
-
         <FeedbackBanner message={message} loading={busy} tone={messageTone} />
 
         <Pressable
@@ -497,19 +506,6 @@ function Field({ label, value, onChangeText, placeholder, multiline }: FieldProp
       />
     </View>
   );
-}
-
-function formatStatus(value: Availability) {
-  switch (value) {
-    case "verfuegbar":
-      return "Verfügbar";
-    case "waesche":
-      return "Wäsche";
-    case "eingelagert":
-      return "Eingelagert";
-    case "nicht_verfuegbar":
-      return "Nicht verfügbar";
-  }
 }
 
 function hasToken(value: string, token: string) {
@@ -554,6 +550,52 @@ const styles = StyleSheet.create({
   },
   photo: {
     height: "100%",
+    width: "100%"
+  },
+  previewOverlay: {
+    alignItems: "center",
+    backgroundColor: "rgba(36, 31, 26, 0.72)",
+    flex: 1,
+    justifyContent: "center",
+    padding: spacing.md
+  },
+  previewPanel: {
+    backgroundColor: colors.surface,
+    borderRadius: 8,
+    maxHeight: "88%",
+    overflow: "hidden",
+    padding: spacing.md,
+    width: "100%"
+  },
+  previewHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: spacing.md
+  },
+  previewTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900"
+  },
+  previewCloseButton: {
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs
+  },
+  previewCloseText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: "900"
+  },
+  previewImage: {
+    backgroundColor: "#FFFFFF",
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    height: 520,
     width: "100%"
   },
   photoText: {
